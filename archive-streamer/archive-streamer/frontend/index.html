@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archive Streamer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-elevated: #1a1a25;
+            --accent-gold: #d4af37;
+            --accent-gold-dim: #a68a2a;
+            --accent-copper: #b87333;
+            --text-primary: #f5f5f5;
+            --text-secondary: #a0a0a8;
+            --text-muted: #606068;
+            --success: #4ade80;
+            --error: #f87171;
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(184, 115, 51, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(20, 20, 30, 1) 0%, var(--bg-deep) 100%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Header */
+        header {
+            padding: 2rem 2rem 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .logo {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-copper));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
+        }
+
+        .tagline {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        /* Search Section */
+        .search-section {
+            max-width: 700px;
+            margin: 3rem auto 2rem;
+            padding: 0 1.5rem;
+        }
+
+        .search-container {
+            position: relative;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 1.1rem 1.5rem;
+            font-size: 1.1rem;
+            font-family: inherit;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-gold-dim);
+            box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.1);
+        }
+
+        .search-btn {
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-copper));
+            border: none;
+            border-radius: 12px;
+            color: var(--bg-deep);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(212, 175, 55, 0.3);
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Main Content */
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem 4rem;
+        }
+
+        /* Results Grid */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .results-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .results-count {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* Movie Card */
+        .movie-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .movie-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: var(--shadow);
+            border-color: var(--accent-gold-dim);
+        }
+
+        .movie-card:hover::before {
+            opacity: 1;
+        }
+
+        .movie-poster {
+            aspect-ratio: 2/3;
+            background: var(--bg-elevated);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .movie-poster img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .movie-card:hover .movie-poster img {
+            transform: scale(1.05);
+        }
+
+        .movie-poster-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(145deg, var(--bg-elevated), var(--bg-card));
+        }
+
+        .movie-poster-placeholder svg {
+            width: 48px;
+            height: 48px;
+            color: var(--text-muted);
+        }
+
+        .movie-year-badge {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent-gold);
+        }
+
+        .movie-info {
+            padding: 1rem;
+        }
+
+        .movie-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .movie-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Detail Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 24px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            transform: translateY(20px) scale(0.95);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            position: relative;
+            padding: 2rem;
+            display: flex;
+            gap: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .modal-close:hover {
+            background: var(--accent-gold);
+            color: var(--bg-deep);
+            border-color: var(--accent-gold);
+        }
+
+        .modal-poster {
+            width: 200px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-poster img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .modal-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            line-height: 1.2;
+        }
+
+        .modal-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .modal-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .modal-description {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        /* File Selection */
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .file-option {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            background: var(--bg-elevated);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-option:hover {
+            border-color: var(--accent-gold-dim);
+        }
+
+        .file-option.selected {
+            border-color: var(--accent-gold);
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        .file-option input {
+            display: none;
+        }
+
+        .file-radio {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--text-muted);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .file-option.selected .file-radio {
+            border-color: var(--accent-gold);
+        }
+
+        .file-option.selected .file-radio::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: var(--accent-gold);
+            border-radius: 50%;
+        }
+
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-size {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Add Button */
+        .add-btn {
+            width: 100%;
+            padding: 1.25rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-family: inherit;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-copper));
+            border: none;
+            border-radius: 14px;
+            color: var(--bg-deep);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .add-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(212, 175, 55, 0.4);
+        }
+
+        .add-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .add-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Download Progress */
+        .download-progress {
+            margin-top: 1.5rem;
+            padding: 1.25rem;
+            background: var(--bg-elevated);
+            border-radius: 12px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .progress-status {
+            font-weight: 500;
+        }
+
+        .progress-status.downloading { color: var(--accent-gold); }
+        .progress-status.complete { color: var(--success); }
+        .progress-status.error { color: var(--error); }
+
+        .progress-bar-container {
+            height: 8px;
+            background: var(--bg-deep);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-copper));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-details {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Downloads Panel */
+        .downloads-toggle {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-copper));
+            border: none;
+            color: var(--bg-deep);
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(212, 175, 55, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 50;
+        }
+
+        .downloads-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .downloads-toggle svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .downloads-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 22px;
+            height: 22px;
+            background: var(--error);
+            border-radius: 50%;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .downloads-panel {
+            position: fixed;
+            bottom: 6rem;
+            right: 2rem;
+            width: 380px;
+            max-height: 400px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transform: translateY(20px);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 49;
+        }
+
+        .downloads-panel.active {
+            transform: translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .downloads-panel-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+        }
+
+        .downloads-panel-content {
+            max-height: 320px;
+            overflow-y: auto;
+            padding: 0.75rem;
+        }
+
+        .download-item {
+            padding: 1rem;
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+        }
+
+        .download-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .download-item-name {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .download-item-progress {
+            height: 6px;
+            background: var(--bg-deep);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .download-item-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-copper));
+            transition: width 0.3s ease;
+        }
+
+        .download-item-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent-gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 1.5rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .modal-header {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .modal-poster {
+                width: 150px;
+            }
+
+            .modal-meta {
+                justify-content: center;
+            }
+
+            .results-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 1rem;
+            }
+
+            .downloads-panel {
+                right: 1rem;
+                left: 1rem;
+                width: auto;
+            }
+
+            .downloads-toggle {
+                right: 1rem;
+                bottom: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 class="logo">Archive Streamer</h1>
+        <p class="tagline">Public Domain Cinema at Your Fingertips</p>
+    </header>
+
+    <section class="search-section">
+        <div class="search-container">
+            <input 
+                type="text" 
+                class="search-input" 
+                id="searchInput" 
+                placeholder="Search for classic films, documentaries, animations..."
+                autocomplete="off"
+            >
+            <button class="search-btn" id="searchBtn">Search</button>
+        </div>
+    </section>
+
+    <main>
+        <div id="resultsContainer"></div>
+    </main>
+
+    <!-- Detail Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <button class="modal-close" id="modalClose">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+                <div class="modal-poster">
+                    <img id="modalPoster" src="" alt="">
+                </div>
+                <div class="modal-details">
+                    <h2 class="modal-title" id="modalTitle"></h2>
+                    <div class="modal-meta" id="modalMeta"></div>
+                    <p class="modal-description" id="modalDescription"></p>
+                </div>
+            </div>
+            <div class="modal-body">
+                <h3 class="section-title">Select Video Quality</h3>
+                <div class="file-list" id="fileList"></div>
+                <button class="add-btn" id="addBtn" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Add to Plex Library
+                </button>
+                <div class="download-progress" id="downloadProgress" style="display: none;">
+                    <div class="progress-header">
+                        <span class="progress-status" id="progressStatus">Downloading...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-details">
+                        <span id="progressSpeed">0 MB/s</span>
+                        <span id="progressSize">0 MB / 0 MB</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Downloads Toggle Button -->
+    <button class="downloads-toggle" id="downloadsToggle" style="display: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        <span class="downloads-badge" id="downloadsBadge">0</span>
+    </button>
+
+    <!-- Downloads Panel -->
+    <div class="downloads-panel" id="downloadsPanel">
+        <div class="downloads-panel-header">Active Downloads</div>
+        <div class="downloads-panel-content" id="downloadsList"></div>
+    </div>
+
+    <script>
+        // State
+        let currentItem = null;
+        let selectedFile = null;
+        let currentDownloadId = null;
+        let activeDownloads = {};
+
+        // DOM Elements
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modal = document.getElementById('modal');
+        const modalClose = document.getElementById('modalClose');
+        const modalPoster = document.getElementById('modalPoster');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMeta = document.getElementById('modalMeta');
+        const modalDescription = document.getElementById('modalDescription');
+        const fileList = document.getElementById('fileList');
+        const addBtn = document.getElementById('addBtn');
+        const downloadProgress = document.getElementById('downloadProgress');
+        const progressStatus = document.getElementById('progressStatus');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressBar = document.getElementById('progressBar');
+        const progressSpeed = document.getElementById('progressSpeed');
+        const progressSize = document.getElementById('progressSize');
+        const downloadsToggle = document.getElementById('downloadsToggle');
+        const downloadsBadge = document.getElementById('downloadsBadge');
+        const downloadsPanel = document.getElementById('downloadsPanel');
+        const downloadsList = document.getElementById('downloadsList');
+
+        // Format bytes
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Search
+        async function search(query) {
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Searching Archive.org...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Search failed');
+                }
+
+                if (data.results.length === 0) {
+                    resultsContainer.innerHTML = `
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <circle cx="11" cy="11" r="8"/>
+                                <path d="M21 21l-4.35-4.35"/>
+                            </svg>
+                            <h3>No Results Found</h3>
+                            <p>Try a different search term or browse classic films.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                resultsContainer.innerHTML = `
+                    <div class="results-header">
+                        <h2 class="results-title">Search Results</h2>
+                        <span class="results-count">${data.results.length} titles found</span>
+                    </div>
+                    <div class="results-grid">
+                        ${data.results.map(item => `
+                            <div class="movie-card" data-id="${item.id}">
+                                <div class="movie-poster">
+                                    <img 
+                                        src="https://archive.org/services/img/${item.id}" 
+                                        alt="${item.title}"
+                                        loading="lazy"
+                                        onerror="this.parentElement.innerHTML='<div class=\\'movie-poster-placeholder\\'><svg viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'1.5\\'><rect x=\\'2\\' y=\\'2\\' width=\\'20\\' height=\\'20\\' rx=\\'2\\'/><circle cx=\\'8\\' cy=\\'8\\' r=\\'2\\'/><path d=\\'M21 15l-5-5L5 21\\'/></svg></div>'"
+                                    >
+                                    ${item.year ? `<span class="movie-year-badge">${item.year}</span>` : ''}
+                                </div>
+                                <div class="movie-info">
+                                    <h3 class="movie-title">${item.title}</h3>
+                                    <p class="movie-meta">${item.downloads ? item.downloads.toLocaleString() + ' views' : 'Archive.org'}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                // Add click handlers
+                document.querySelectorAll('.movie-card').forEach(card => {
+                    card.addEventListener('click', () => openDetails(card.dataset.id));
+                });
+
+            } catch (error) {
+                resultsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 8v4M12 16h.01"/>
+                        </svg>
+                        <h3>Search Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Open Details Modal
+        async function openDetails(identifier) {
+            modalOverlay.classList.add('active');
+            modalTitle.textContent = 'Loading...';
+            modalDescription.textContent = '';
+            modalMeta.innerHTML = '';
+            fileList.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            addBtn.disabled = true;
+            downloadProgress.style.display = 'none';
+            selectedFile = null;
+
+            try {
+                const response = await fetch(`/api/details/${identifier}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Failed to load details');
+                }
+
+                currentItem = data;
+                modalPoster.src = data.thumbnail || `https://archive.org/services/img/${identifier}`;
+                modalTitle.textContent = data.title;
+                
+                // Build meta info
+                let metaHtml = '';
+                if (data.year) {
+                    metaHtml += `<span class="modal-meta-item">📅 ${data.year}</span>`;
+                }
+                if (data.runtime) {
+                    metaHtml += `<span class="modal-meta-item">⏱️ ${data.runtime}</span>`;
+                }
+                if (data.creator) {
+                    const creator = Array.isArray(data.creator) ? data.creator[0] : data.creator;
+                    metaHtml += `<span class="modal-meta-item">🎬 ${creator}</span>`;
+                }
+                metaHtml += `<a href="${data.archive_url}" target="_blank" class="modal-meta-item" style="color: var(--accent-gold);">View on Archive.org ↗</a>`;
+                modalMeta.innerHTML = metaHtml;
+
+                // Description
+                let desc = data.description || 'No description available.';
+                if (typeof desc === 'object') desc = JSON.stringify(desc);
+                desc = desc.replace(/<[^>]*>/g, ''); // Strip HTML
+                modalDescription.textContent = desc.substring(0, 800) + (desc.length > 800 ? '...' : '');
+
+                // File list
+                if (data.video_files && data.video_files.length > 0) {
+                    fileList.innerHTML = data.video_files.map((file, index) => `
+                        <label class="file-option" data-index="${index}">
+                            <input type="radio" name="file" value="${index}">
+                            <span class="file-radio"></span>
+                            <div class="file-info">
+                                <div class="file-name">${file.name}</div>
+                                <div class="file-size">${formatBytes(file.size)} • ${file.format || 'Video'}</div>
+                            </div>
+                        </label>
+                    `).join('');
+
+                    // Add file selection handlers
+                    document.querySelectorAll('.file-option').forEach(option => {
+                        option.addEventListener('click', () => {
+                            document.querySelectorAll('.file-option').forEach(o => o.classList.remove('selected'));
+                            option.classList.add('selected');
+                            selectedFile = data.video_files[parseInt(option.dataset.index)];
+                            addBtn.disabled = false;
+                        });
+                    });
+
+                    // Auto-select first file
+                    const firstOption = document.querySelector('.file-option');
+                    if (firstOption) {
+                        firstOption.click();
+                    }
+                } else {
+                    fileList.innerHTML = '<p style="color: var(--text-muted); text-align: center;">No video files available for this item.</p>';
+                }
+
+            } catch (error) {
+                modalTitle.textContent = 'Error';
+                modalDescription.textContent = error.message;
+                fileList.innerHTML = '';
+            }
+        }
+
+        // Close Modal
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            currentItem = null;
+            selectedFile = null;
+        }
+
+        // Start Download
+        async function startDownload() {
+            if (!currentItem || !selectedFile) return;
+
+            addBtn.disabled = true;
+            downloadProgress.style.display = 'block';
+            progressStatus.textContent = 'Starting download...';
+            progressStatus.className = 'progress-status downloading';
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+
+            try {
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        identifier: currentItem.id,
+                        file_url: selectedFile.url,
+                        title: currentItem.title,
+                        year: currentItem.year,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Download failed to start');
+                }
+
+                currentDownloadId = data.download_id;
+                activeDownloads[currentDownloadId] = {
+                    title: currentItem.title,
+                    status: 'downloading',
+                    progress: 0,
+                };
+                updateDownloadsPanel();
+                pollDownloadStatus(currentDownloadId);
+
+            } catch (error) {
+                progressStatus.textContent = `Error: ${error.message}`;
+                progressStatus.className = 'progress-status error';
+                addBtn.disabled = false;
+            }
+        }
+
+        // Poll Download Status
+        async function pollDownloadStatus(downloadId) {
+            try {
+                const response = await fetch(`/api/download/status/${downloadId}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Status check failed');
+                }
+
+                // Update UI
+                const progress = data.progress || 0;
+                progressBar.style.width = `${progress}%`;
+                progressPercent.textContent = `${progress}%`;
+                progressSpeed.textContent = `${data.speed || 0} MB/s`;
+                
+                if (data.downloaded && data.total) {
+                    progressSize.textContent = `${formatBytes(data.downloaded)} / ${formatBytes(data.total)}`;
+                }
+
+                // Update active downloads
+                activeDownloads[downloadId] = {
+                    ...activeDownloads[downloadId],
+                    status: data.status,
+                    progress: progress,
+                    speed: data.speed,
+                };
+                updateDownloadsPanel();
+
+                if (data.status === 'downloading' || data.status === 'starting') {
+                    progressStatus.textContent = 'Downloading...';
+                    progressStatus.className = 'progress-status downloading';
+                    setTimeout(() => pollDownloadStatus(downloadId), 1000);
+                } else if (data.status === 'complete') {
+                    progressStatus.textContent = 'Complete! Added to Plex library.';
+                    progressStatus.className = 'progress-status complete';
+                    addBtn.textContent = '✓ Added to Library';
+                    
+                    // Remove from active after delay
+                    setTimeout(() => {
+                        delete activeDownloads[downloadId];
+                        updateDownloadsPanel();
+                    }, 5000);
+                } else if (data.status === 'error') {
+                    progressStatus.textContent = `Error: ${data.error}`;
+                    progressStatus.className = 'progress-status error';
+                    addBtn.disabled = false;
+                    delete activeDownloads[downloadId];
+                    updateDownloadsPanel();
+                }
+
+            } catch (error) {
+                progressStatus.textContent = `Error: ${error.message}`;
+                progressStatus.className = 'progress-status error';
+            }
+        }
+
+        // Update Downloads Panel
+        function updateDownloadsPanel() {
+            const count = Object.keys(activeDownloads).length;
+            downloadsBadge.textContent = count;
+            downloadsToggle.style.display = count > 0 ? 'flex' : 'none';
+
+            if (count === 0) {
+                downloadsPanel.classList.remove('active');
+                downloadsList.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 2rem;">No active downloads</p>';
+                return;
+            }
+
+            downloadsList.innerHTML = Object.entries(activeDownloads).map(([id, dl]) => `
+                <div class="download-item">
+                    <div class="download-item-name">${dl.title}</div>
+                    <div class="download-item-progress">
+                        <div class="download-item-progress-bar" style="width: ${dl.progress}%"></div>
+                    </div>
+                    <div class="download-item-meta">
+                        <span>${dl.status === 'complete' ? '✓ Complete' : dl.progress + '%'}</span>
+                        <span>${dl.speed ? dl.speed + ' MB/s' : ''}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Event Listeners
+        searchBtn.addEventListener('click', () => {
+            const query = searchInput.value.trim();
+            if (query) search(query);
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const query = searchInput.value.trim();
+                if (query) search(query);
+            }
+        });
+
+        modalClose.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        addBtn.addEventListener('click', startDownload);
+
+        downloadsToggle.addEventListener('click', () => {
+            downloadsPanel.classList.toggle('active');
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // Initial state
+        resultsContainer.innerHTML = `
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <h3>Discover Public Domain Cinema</h3>
+                <p>Search for classic films, documentaries, educational videos, and more from Archive.org's vast collection.</p>
+            </div>
+        `;
+    </script>
+</body>
+</html>
